@@ -10,7 +10,7 @@ from dotenv import load_dotenv
 import yt_dlp
 
 load_dotenv()
-TOKEN = os.getenv("MTU3NTgyNTEwODY3MTY2NDMzMA.Go_Nn_.QHkNbXoB7Ymz2n5Rn-tGfaeocEn7JU2rAZWR_U")
+TOKEN = os.getenv("Disocrd_Token")
 
 PLAYLIST_PATH = "data/playlist.json"
 USERS_PATH = "data/users.json"
