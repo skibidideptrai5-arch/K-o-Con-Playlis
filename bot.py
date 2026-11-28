@@ -3,6 +3,8 @@ import os
 import random
 import time
 import asyncio
+import threading
+from http.server import BaseHTTPRequestHandler, HTTPServer
 import discord
 from discord import app_commands
 from discord.ext import commands
@@ -33,17 +35,32 @@ intents.voice_states = True
 
 bot = commands.Bot(command_prefix=commands.when_mentioned_or("K", "k"), intents=intents, help_command=None)
 
-# Trạng thái phát nhạc theo từng server (guild_id)
 guild_states = {}
+
+
+class HealthHandler(BaseHTTPRequestHandler):
+    def do_GET(self):
+        self.send_response(200)
+        self.end_headers()
+        self.wfile.write(b"OK")
+
+    def log_message(self, format, *args):
+        return
+
+
+def start_web_server():
+    port = int(os.getenv("PORT", "10000"))
+    server = HTTPServer(("0.0.0.0", port), HealthHandler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
 
 
 def get_state(guild_id: int):
     if guild_id not in guild_states:
         guild_states[guild_id] = {
-            "queue": [],          # list of dict: {title, url, requester}
-            "current": None,        # dict đang phát
+            "queue": [],
+            "current": None,
             "auto_random": False,
-            "recent_ids": [],     # tránh lặp lại liên tiếp
+            "recent_ids": [],
             "text_channel": None,
         }
     return guild_states[guild_id]
@@ -119,19 +136,16 @@ def resolve_song(query: str):
     playlist = load_playlist()
     q = query.strip()
 
-    # 1. Tìm theo ID số
     if q.isdigit():
         song_id = int(q)
         for item in playlist:
             if item.get("id") == song_id:
                 return {"id": item["id"], "title": item["title"], "url": item["url"]}
 
-    # 2. Tìm theo URL khớp trong playlist
     for item in playlist:
         if item.get("url", "").strip() == q:
             return {"id": item["id"], "title": item["title"], "url": item["url"]}
 
-    # 3. Tìm theo tên bài hát (không phân biệt hoa thường)
     q_lower = q.lower()
     for item in playlist:
         if q_lower == item.get("title", "").lower():
@@ -140,7 +154,6 @@ def resolve_song(query: str):
         if q_lower in item.get("title", "").lower():
             return {"id": item["id"], "title": item["title"], "url": item["url"]}
 
-    # 4. Nếu là URL ngoài hoặc tên lạ -> trả về trực tiếp để yt-dlp xử lý
     if q.startswith("http://") or q.startswith("https://"):
         return {"id": None, "title": q, "url": q}
 
@@ -167,7 +180,6 @@ async def play_next(guild: discord.Guild):
         state["current"] = None
         return
 
-    # Nếu còn nhạc trong queue thì phát tiếp
     if state["queue"]:
         next_song = state["queue"].pop(0)
     elif state["auto_random"]:
@@ -247,8 +259,6 @@ async def ensure_voice(guild: discord.Guild, member: discord.Member, text_channe
 
     return vc, None
 
-
-# --- CÁC HÀM XỬ LÝ CHUNG CHO CẢ SLASH & PREFIX ---
 
 def build_help_embed():
     desc = (
@@ -456,8 +466,6 @@ def handle_gift_logic(giver: discord.Member, receiver: discord.Member):
     )
 
 
-# --- ĐĂNG KÝ SLASH COMMANDS ---
-
 @bot.tree.command(name="help", description="Xem toàn bộ lệnh của Kẹo Con Playlist")
 async def slash_help(interaction: discord.Interaction):
     reward_user(interaction.user.id, 1, is_play=False)
@@ -544,9 +552,7 @@ async def slash_tangkeo(interaction: discord.Interaction, member: discord.Member
     await interaction.response.send_message(embed=emb)
 
 
-# --- ĐĂNG KÝ PREFIX COMMANDS (K / k) ---
-
 @bot.command(name="help")
 async def prefix_help(ctx):
     reward_user(ctx.author.id, 1, is_play=False)
-    awa
+    await ctx.send(embed=build_help_embed()
