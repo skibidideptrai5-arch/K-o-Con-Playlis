@@ -1,9 +1,9 @@
+import asyncio
 import json
 import os
 import random
-import time
-import asyncio
 import threading
+import time
 from http.server import BaseHTTPRequestHandler, HTTPServer
 import discord
 from discord import app_commands
@@ -33,7 +33,11 @@ intents = discord.Intents.default()
 intents.message_content = True
 intents.voice_states = True
 
-bot = commands.Bot(command_prefix=commands.when_mentioned_or("K", "k"), intents=intents, help_command=None)
+bot = commands.Bot(
+    command_prefix=commands.when_mentioned_or("K", "k"),
+    intents=intents,
+    help_command=None,
+)
 
 guild_states = {}
 
@@ -292,11 +296,11 @@ def build_playlist_embed(page: int = 1):
     page = max(1, min(page, total_pages))
 
     start = (page - 1) * per_page
-    chunk = playlist[start:start + per_page]
+    chunk = playlist[start : start + per_page]
     lines = [f"`#{item['id']}` — **{item['title']}**" for item in chunk]
     return make_embed(
         f"🎵 Danh Sách Nhạc Ngọt (Trang {page}/{total_pages})",
-        "\n".join(lines) + "\n\nDùng `/play <ID hoặc Tên>` hoặc `Kplay <ID hoặc Tên>` để mở."
+        "\n".join(lines) + "\n\nDùng `/play <ID hoặc Tên>` hoặc `Kplay <ID hoặc Tên>` để mở.",
     )
 
 
@@ -317,14 +321,14 @@ async def handle_play_logic(guild: discord.Guild, member: discord.Member, text_c
         state["queue"].append(song)
         return make_embed(
             "➕ Đã thêm vào hàng chờ",
-            f"**{song['title']}** (Vị trí #{len(state['queue'])}) • {member.mention}{bonus_text}"
+            f"**{song['title']}** (Vị trí #{len(state['queue'])}) • {member.mention}{bonus_text}",
         )
 
     state["queue"].append(song)
     await play_next(guild)
     return make_embed(
         "🎧 Bắt đầu phiên nghe nhạc",
-        f"Đang chuẩn bị phát **{song['title']}** tại **{vc.channel.name}**{bonus_text}"
+        f"Đang chuẩn bị phát **{song['title']}** tại **{vc.channel.name}**{bonus_text}",
     )
 
 
@@ -378,7 +382,9 @@ def handle_queue_logic(guild: discord.Guild, member: discord.Member):
     if not state["queue"]:
         q_lines = "Hàng chờ đang trống."
     else:
-        q_lines = "\n".join([f"`{i+1}.` **{s['title']}** — {s.get('requester', 'Bot')}" for i, s in enumerate(state["queue"][:15])])
+        q_lines = "\n".join(
+            [f"`{i+1}.` **{s['title']}** — {s.get('requester', 'Bot')}" for i, s in enumerate(state["queue"][:15])]
+        )
         if len(state["queue"]) > 15:
             q_lines += f"\n...và còn {len(state['queue']) - 15} bài khác."
 
@@ -394,7 +400,7 @@ def handle_np_logic(guild: discord.Guild, member: discord.Member):
         return make_embed("💿 Now Playing", f"Hiện chưa có bài nào đang phát.\nAutoRandom: **{ar_status}**")
     return make_embed(
         "💿 Now Playing",
-        f"**Bài hát:** {cur['title']}\n**Người mở:** {cur.get('requester', 'Bot')}\n**AutoRandom:** {ar_status}"
+        f"**Bài hát:** {cur['title']}\n**Người mở:** {cur.get('requester', 'Bot')}\n**AutoRandom:** {ar_status}",
     )
 
 
@@ -404,155 +410,5 @@ def handle_mood_logic(member: discord.Member, mood: str):
     if not playlist:
         return make_embed("🌙 Gợi ý Mood", "Danh sách nhạc đang trống.")
     picks = random.sample(playlist, k=min(4, len(playlist)))
-    lines = [f"`#{p['id']}` — **{p['title']}**" for p in picks]
-    return make_embed(
-        f"🌙 Gợi ý cho mood: {mood or 'Ngọt & Chill'}",
-        "\n".join(lines) + "\n\nGõ `/play <ID>` hoặc `Kplay <ID>` để nghe ngay."
-    )
-
-
-def handle_level_logic(target: discord.Member, actor: discord.Member):
-    reward_user(actor.id, 1, is_play=False)
-    users = load_users()
-    u = users.get(str(target.id), {"candy": 0, "plays": 0, "commands": 0})
-    candy = u.get("candy", 0)
-    rank_title = get_level_title(candy)
-    return make_embed(
-        f"🍬 Mức Độ Kẹo Con — {target.display_name}",
-        f"**Danh hiệu:** {rank_title}\n"
-        f"**Số kẹo:** `{candy}` 🍬\n"
-        f"**Lượt play:** `{u.get('plays', 0)}`\n"
-        f"**Lượt dùng lệnh:** `{u.get('commands', 0)}`"
-    )
-
-
-def handle_top_logic(guild: discord.Guild, member: discord.Member):
-    reward_user(member.id, 1, is_play=False)
-    users = load_users()
-    entries = []
-    for uid, data in users.items():
-        m = guild.get_member(int(uid)) if uid.isdigit() else None
-        if m and not m.bot:
-            entries.append((m.display_name, data.get("candy", 0), data.get("plays", 0)))
-
-    entries.sort(key=lambda x: x[1], reverse=True)
-    if not entries:
-        return make_embed("🏆 Top Kẹo Con", "Chưa có dữ liệu điểm kẹo trong server này.")
-
-    medals = ["🥇", "🥈", "🥉"]
-    lines = []
-    for idx, (name, candy, plays) in enumerate(entries[:10]):
-        prefix = medals[idx] if idx < 3 else f"`#{idx+1}`"
-        lines.append(f"{prefix} **{name}** — `{candy}` 🍬 (`{plays}` lượt play)")
-
-    return make_embed("🏆 Bảng Xếp Hạng Kẹo Con", "\n".join(lines))
-
-
-def handle_gift_logic(giver: discord.Member, receiver: discord.Member):
-    reward_user(giver.id, 1, is_play=False)
-    if receiver.bot or receiver.id == giver.id:
-        return make_embed("🍬 Tặng kẹo", "Bạn hãy chọn một thành viên khác (không phải bot hay chính mình) để tặng kẹo nhé!")
-
-    users = load_users()
-    rid = str(receiver.id)
-    if rid not in users:
-        users[rid] = {"candy": 0, "plays": 0, "commands": 0, "last_reward": 0.0}
-    users[rid]["candy"] += 2
-    save_users(users)
-
-    return make_embed(
-        "🎁 Tặng Kẹo Ngọt Ngào",
-        f"{giver.mention} vừa tặng {receiver.mention} **+2 🍬**! Chúc nghe nhạc vui vẻ."
-    )
-
-
-@bot.tree.command(name="help", description="Xem toàn bộ lệnh của Kẹo Con Playlist")
-async def slash_help(interaction: discord.Interaction):
-    reward_user(interaction.user.id, 1, is_play=False)
-    await interaction.response.send_message(embed=build_help_embed())
-
-
-@bot.tree.command(name="playlist", description="Hiện bảng tất cả nhạc ngọt kèm ID")
-@app_commands.describe(page="Số trang (mặc định 1)")
-async def slash_playlist(interaction: discord.Interaction, page: int = 1):
-    reward_user(interaction.user.id, 1, is_play=False)
-    await interaction.response.send_message(embed=build_playlist_embed(page))
-
-
-@bot.tree.command(name="play", description="Vào kênh thoại và phát nhạc theo tên, ID hoặc URL")
-@app_commands.describe(query="Tên bài, ID trong playlist hoặc link nhạc")
-async def slash_play(interaction: discord.Interaction, query: str):
-    await interaction.response.defer()
-    emb = await handle_play_logic(interaction.guild, interaction.user, interaction.channel, query)
-    await interaction.followup.send(embed=emb)
-
-
-@bot.tree.command(name="random", description="Chọn ngẫu nhiên 1 bài nhạc ngọt và phát")
-async def slash_random(interaction: discord.Interaction):
-    await interaction.response.defer()
-    emb = await handle_random_logic(interaction.guild, interaction.user, interaction.channel)
-    await interaction.followup.send(embed=emb)
-
-
-@bot.tree.command(name="autorandom", description="Bật/Tắt chế độ tự động chọn bài ngẫu nhiên")
-async def slash_autorandom(interaction: discord.Interaction):
-    emb = handle_autorandom_logic(interaction.guild, interaction.user)
-    await interaction.response.send_message(embed=emb)
-
-
-@bot.tree.command(name="skip", description="Bỏ qua bài nhạc hiện tại")
-async def slash_skip(interaction: discord.Interaction):
-    emb = await handle_skip_logic(interaction.guild, interaction.user)
-    await interaction.response.send_message(embed=emb)
-
-
-@bot.tree.command(name="stopplay", description="Dừng tất cả nhạc và rời kênh thoại")
-async def slash_stopplay(interaction: discord.Interaction):
-    emb = await handle_stop_logic(interaction.guild, interaction.user)
-    await interaction.response.send_message(embed=emb)
-
-
-@bot.tree.command(name="queue", description="Xem hàng chờ nhạc hiện tại")
-async def slash_queue(interaction: discord.Interaction):
-    emb = handle_queue_logic(interaction.guild, interaction.user)
-    await interaction.response.send_message(embed=emb)
-
-
-@bot.tree.command(name="np", description="Xem thông tin bài đang phát")
-async def slash_np(interaction: discord.Interaction):
-    emb = handle_np_logic(interaction.guild, interaction.user)
-    await interaction.response.send_message(embed=emb)
-
-
-@bot.tree.command(name="mood", description="Gợi ý nhạc ngọt theo tâm trạng")
-@app_commands.describe(tam_trang="Tâm trạng hiện tại của bạn")
-async def slash_mood(interaction: discord.Interaction, tam_trang: str = "ngọt ngào"):
-    emb = handle_mood_logic(interaction.user, tam_trang)
-    await interaction.response.send_message(embed=emb)
-
-
-@bot.tree.command(name="keoconlevel", description="Kiểm tra mức độ Kẹo Con của bạn hoặc người khác")
-@app_commands.describe(member="Người cần kiểm tra (để trống nếu xem của bạn)")
-async def slash_keoconlevel(interaction: discord.Interaction, member: discord.Member = None):
-    target = member or interaction.user
-    emb = handle_level_logic(target, interaction.user)
-    await interaction.response.send_message(embed=emb)
-
-
-@bot.tree.command(name="keocontop", description="Bảng xếp hạng Top Kẹo Con")
-async def slash_keocontop(interaction: discord.Interaction):
-    emb = handle_top_logic(interaction.guild, interaction.user)
-    await interaction.response.send_message(embed=emb)
-
-
-@bot.tree.command(name="tangkeo", description="Tặng kẹo cho một thành viên")
-@app_commands.describe(member="Người bạn muốn tặng kẹo")
-async def slash_tangkeo(interaction: discord.Interaction, member: discord.Member):
-    emb = handle_gift_logic(interaction.user, member)
-    await interaction.response.send_message(embed=emb)
-
-
-@bot.command(name="help")
-async def prefix_help(ctx):
-    reward_user(ctx.author.id, 1, is_play=False)
-    await ctx.send(embed=build_help_embed()
+    lines = [f"`#{
+    
