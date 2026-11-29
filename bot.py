@@ -316,12 +316,27 @@ async def handle_play_logic(guild: discord.Guild, member: discord.Member, text_c
 
     if vc.is_playing() or vc.is_paused() or state["current"] is not None:
         state["queue"].append(song)
-        body = "**" + str(song["title"]) + "** (Vị trí #" + str(len(state["queue"])) + ") • " + str(member.mention) + bonus_text
+        body = (
+            "**"
+            + str(song["title"])
+            + "** (Vị trí #"
+            + str(len(state["queue"]))
+            + ") • "
+            + str(member.mention)
+            + bonus_text
+        )
         return make_embed("➕ Đã thêm vào hàng chờ", body)
 
     state["queue"].append(song)
     await play_next(guild)
-    body = "Đang chuẩn bị phát **" + str(song["title"]) + "** tại **" + str(vc.channel.name) + "**" + bonus_text
+    body = (
+        "Đang chuẩn bị phát **"
+        + str(song["title"])
+        + "** tại **"
+        + str(vc.channel.name)
+        + "**"
+        + bonus_text
+    )
     return make_embed("🎧 Bắt đầu phiên nghe nhạc", body)
 
 
@@ -348,7 +363,10 @@ async def handle_skip_logic(guild: discord.Guild, member: discord.Member):
     if not vc or not vc.is_connected() or not vc.is_playing():
         return make_embed("⏭️ Bỏ qua", "Hiện không có bài nào đang phát.")
     vc.stop()
-    return make_embed("⏭️ Đã bỏ qua bài", "Đã chuyển sang bài tiếp theo theo yêu cầu của " + str(member.mention) + ".")
+    return make_embed(
+        "⏭️ Đã bỏ qua bài",
+        "Đã chuyển sang bài tiếp theo theo yêu cầu của " + str(member.mention) + ".",
+    )
 
 
 async def handle_stop_logic(guild: discord.Guild, member: discord.Member):
@@ -363,7 +381,10 @@ async def handle_stop_logic(guild: discord.Guild, member: discord.Member):
         vc.stop()
         await vc.disconnect()
 
-    return make_embed("🛑 Đã dừng phát nhạc", "Bot đã dừng toàn bộ nhạc và rời kênh thoại (" + str(member.mention) + ").")
+    return make_embed(
+        "🛑 Đã dừng phát nhạc",
+        "Bot đã dừng toàn bộ nhạc và rời kênh thoại (" + str(member.mention) + ").",
+    )
 
 
 def handle_queue_logic(guild: discord.Guild, member: discord.Member):
@@ -380,7 +401,13 @@ def handle_queue_logic(guild: discord.Guild, member: discord.Member):
     else:
         items = []
         for idx, s in enumerate(state["queue"][:15]):
-            items.append(str(idx + 1) + ". **" + str(s["title"]) + "** — " + str(s.get("requester", "Bot")))
+            items.append(
+                str(idx + 1)
+                + ". **"
+                + str(s["title"])
+                + "** — "
+                + str(s.get("requester", "Bot"))
+            )
         q_lines = "\n".join(items)
         if len(state["queue"]) > 15:
             q_lines += "\n...và còn " + str(len(state["queue"]) - 15) + " bài khác."
@@ -394,11 +421,17 @@ def handle_np_logic(guild: discord.Guild, member: discord.Member):
     cur = state["current"]
     ar_status = "Bật ✅" if state["auto_random"] else "Tắt ❌"
     if not cur:
-        return make_embed("💿 Now Playing", "Hiện chưa có bài nào đang phát.\nAutoRandom: **" + ar_status + "**")
+        return make_embed(
+            "💿 Now Playing",
+            "Hiện chưa có bài nào đang phát.\nAutoRandom: **" + ar_status + "**",
+        )
     body = (
-        "**Bài hát:** " + str(cur["title"])
-        + "\n**Người mở:** " + str(cur.get("requester", "Bot"))
-        + "\n**AutoRandom:** " + ar_status
+        "**Bài hát:** "
+        + str(cur["title"])
+        + "\n**Người mở:** "
+        + str(cur.get("requester", "Bot"))
+        + "\n**AutoRandom:** "
+        + ar_status
     )
     return make_embed("💿 Now Playing", body)
 
@@ -421,10 +454,17 @@ def handle_level_logic(target: discord.Member, actor: discord.Member):
     candy = u.get("candy", 0)
     rank_title = get_level_title(candy)
     body = (
-        "**Danh hiệu:** " + rank_title
-        + "\n**Số kẹo:** `" + str(candy) + "` 🍬"
-        + "\n**Lượt play:** `" + str(u.get("plays", 0)) + "`"
-        + "\n**Lượt dùng lệnh:** `" + str(u.get("commands", 0)) + "`"
+        "**Danh hiệu:** "
+        + rank_title
+        + "\n**Số kẹo:** `"
+        + str(candy)
+        + "` 🍬"
+        + "\n**Lượt play:** `"
+        + str(u.get("plays", 0))
+        + "`"
+        + "\n**Lượt dùng lệnh:** `"
+        + str(u.get("commands", 0))
+        + "`"
     )
     return make_embed("🍬 Mức Độ Kẹo Con — " + str(target.display_name), body)
 
@@ -446,7 +486,9 @@ def handle_top_logic(guild: discord.Guild, member: discord.Member):
     lines = []
     for idx, (name, candy, plays) in enumerate(entries[:10]):
         prefix = medals[idx] if idx < 3 else "`#" + str(idx + 1) + "`"
-        lines.append(prefix + " **" + str(name) + "** — `" + str(candy) + "` 🍬 (`" + str(plays) + "` lượt play)")
+        lines.append(
+            prefix + " **" + str(name) + "** — `" + str(candy) + "` 🍬 (`" + str(plays) + "` lượt play)"
+        )
 
     return make_embed("🏆 Bảng Xếp Hạng Kẹo Con", "\n".join(lines))
 
@@ -454,7 +496,10 @@ def handle_top_logic(guild: discord.Guild, member: discord.Member):
 def handle_gift_logic(giver: discord.Member, receiver: discord.Member):
     reward_user(giver.id, 1, is_play=False)
     if receiver.bot or receiver.id == giver.id:
-        return make_embed("🍬 Tặng kẹo", "Bạn hãy chọn một thành viên khác (không phải bot hay chính mình) để tặng kẹo nhé!")
+        return make_embed(
+            "🍬 Tặng kẹo",
+            "Bạn hãy chọn một thành viên khác (không phải bot hay chính mình) để tặng kẹo nhé!",
+        )
 
     users = load_users()
     rid = str(receiver.id)
@@ -534,13 +579,4 @@ async def slash_mood(interaction: discord.Interaction, tam_trang: str = "ngọt 
 
 @bot.tree.command(name="keoconlevel", description="Kiểm tra mức độ Kẹo Con của bạn hoặc người khác")
 @app_commands.describe(member="Người cần kiểm tra (để trống nếu xem của bạn)")
-async def slash_keoconlevel(interaction: discord.Interaction, member: discord.Member = None):
-    target = member or interaction.user
-    emb = handle_level_logic(target, interaction.user)
-    await interaction.response.send_message(embed=emb)
-
-
-@bot.tree.command(name="keocontop", description="Bảng xếp hạng Top Kẹo Con")
-async def slash_keocontop(interaction: discord.Interaction):
-    emb = handle_top_logic(interaction.guild, interaction.user)
-    await interaction.response.send_message(emb
+async def slash_keoconlevel(int
